@@ -1,0 +1,85 @@
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+import time
+
+# Base URL
+base_url = "https://books.toscrape.com/catalogue/page-{}.html"
+all_books = []
+five_star_books = []
+
+# ----------------------
+# Crawl all data from pages 1 to 10
+# ----------------------
+print("===== START CRAWLING 10 PAGES =====\n")
+for page_num in range(1, 11):
+    url = base_url.format(page_num)
+    print(f"Crawling page {page_num}: {url}")
+    
+    response = requests.get(url)
+    soup = BeautifulSoup(response.text, "html.parser")
+    books = soup.find_all("article", class_="product_pod")
+    
+    for book in books:
+        title = book.h3.a["title"]
+        price = book.find("p", class_="price_color").text.strip()
+        star_class = book.find("p", class_="star-rating")["class"][1]
+        
+        all_books.append([title, price, star_class])
+        
+        if star_class == "Five":
+            five_star_books.append([title, price, star_class])
+    
+    time.sleep(0.5)
+
+# ----------------------
+# Display the statistical quantity first (place it at the very beginning)
+# ----------------------
+total_count = len(all_books)
+five_star_count = len(five_star_books)
+
+print("\n" + "="*60)
+print("============== STATISTICAL RESULTS ==============")
+print("="*60)
+print(f"📊 Total books collected from 10 pages: {total_count}")
+print(f"⭐ Total 5-star books: {five_star_count}")
+print("="*60)
+
+# ----------------------
+# Display complete results of 【All Books】
+# ----------------------
+print("\n===== ALL BOOKS FROM 10 PAGES (FULL RESULTS) =====")
+print("-" * 60)
+
+for i, book in enumerate(all_books, 1):
+    print(f"Book {i}:")
+    print(f"  Title: {book[0]}")
+    print(f"  Price: {book[1]}")
+    print(f"  Star Rating: {book[2]}")
+    print("-" * 50)
+
+# ----------------------
+# display the complete results of 【5-star Books】
+# ----------------------
+print("\n===== 5-STAR BOOKS ONLY (FULL RESULTS) =====")
+print("-" * 60)
+
+for i, book in enumerate(five_star_books, 1):
+    print(f"5-Star Book {i}:")
+    print(f"  Title: {book[0]}")
+    print(f"  Price: {book[1]}")
+    print(f"  Star Rating: {book[2]}")
+    print("-" * 50)
+
+# ----------------------
+# Save CSV file
+# ----------------------
+df_all = pd.DataFrame(all_books, columns=["Title", "Price", "Star_Rating"])
+df_all.to_csv("all_books_10pages.csv", index=False, encoding="utf-8")
+
+df_five = pd.DataFrame(five_star_books, columns=["Title", "Price", "Star_Rating"])
+df_five.to_csv("five_star_books_10pages.csv", index=False, encoding="utf-8")
+
+print("\n✅ Files saved successfully!")
+print("1. all_books_10pages.csv")
+print("2. five_star_books_10pages.csv")
